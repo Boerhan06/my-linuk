@@ -11,6 +11,7 @@ Panduan lengkap instalasi **dual boot EndeavourOS** berdampingan dengan Windows,
 | File | Fungsi |
 | :--- | :--- |
 | [`prep-windows.ps1`](./prep-windows.ps1) | Cek disk/partisi, ruang kosong, status BitLocker, dan opsi mematikan Fast Startup / Hibernation di Windows |
+| [`grub2win-endeavouros.cfg`](./grub2win-endeavouros.cfg) | Custom menu entry **Grub2Win** untuk boot ISO EndeavourOS **tanpa flashdisk USB** |
 | [`setup-endeavouros.sh`](./setup-endeavouros.sh) | Script post-install EndeavourOS: update sistem, tool dasar coding, `zram`, `paccache.timer`, Docker opsional, VS Code/Node/Python opsional |
 | [`README.md`](./README.md) | Panduan langkah demi langkah dari Windows sampai siap ngoding |
 
@@ -18,7 +19,7 @@ Panduan lengkap instalasi **dual boot EndeavourOS** berdampingan dengan Windows,
 
 ## Prasyarat
 
-- **Flashdisk USB** minimal **4 GB** (isinya akan terhapus saat dibuat bootable).
+- **Flashdisk USB** minimal **4 GB** *(opsional — tidak perlu jika memakai Opsi A / Grub2Win)*.
 - **Koneksi internet** saat proses instalasi EndeavourOS (mode Online Installer agar bisa langsung memilih KDE Plasma & paket terbaru).
 - **Backup data penting** sebelum mengubah ukuran partisi.
 - Pastikan laptop terhubung ke **charger**.
@@ -55,12 +56,37 @@ Script ini akan:
 
 ---
 
-## Tahap 2: Buat Bootable USB EndeavourOS
+## Tahap 2: Siapkan Media Boot EndeavourOS
 
-1. Download ISO terbaru dari situs resmi: <https://endeavouros.com>
-2. Pilih salah satu metode flash ke USB:
-   - **Rufus** *(Windows)*: pilih ISO EndeavourOS, *Partition scheme* `GPT`, *Target system* `UEFI (non CSM)`. Saat diminta mode tulis, pilih **DD Image mode**.
-   - **Ventoy** *(paling praktis)*: install Ventoy ke USB, lalu cukup copy file `.iso` ke dalam flashdisk.
+Download ISO terbaru dari situs resmi: <https://endeavouros.com>
+
+Kamu bisa pilih **salah satu** metode di bawah ini:
+
+### Opsi A — Tanpa Flashdisk USB (Grub2Win + Partisi ISO FAT32)
+1. Buka **Disk Management** (`diskmgmt.msc`).
+2. Klik kanan partisi **HDD `Data`** *(lebih aman daripada ambil dari SSD)* → pilih **Shrink Volume...** → masukkan **`5120`** (5 GB).
+3. Klik kanan ruang **Unallocated 5 GB** yang baru muncul → **New Simple Volume**:
+   - File system: **`FAT32`**
+   - Volume label: **`EOS_ISO`**
+   - Beri huruf drive (mis. `E:`).
+4. Salin file ISO EndeavourOS ke **root** partisi `EOS_ISO` tersebut, lalu **rename** menjadi:
+   ```text
+   endeavouros.iso
+   ```
+   *(pastikan lokasinya jadi `E:\endeavouros.iso`, jangan di dalam subfolder)*
+5. Download dan install **Grub2Win** di Windows (dari SourceForge / situs resmi Grub2Win).
+6. Buka **Grub2Win** → klik **Manage Boot Menu** → **Add A New Entry**:
+   - **Type**: **`Custom`** *(Custom Code)*
+   - **Title**: `EndeavourOS Live ISO`
+   - Klik **Edit Custom Code**, lalu salin seluruh isi file [`grub2win-endeavouros.cfg`](./grub2win-endeavouros.cfg).
+7. Simpan → **Apply** → **OK**.
+
+> [!TIP]
+> Setelah EndeavourOS berhasil terpasang dan booting normal, kamu bisa menghapus partisi `EOS_ISO` (5 GB) dan mengembalikannya ke HDD `Data` lewat Disk Management.
+
+### Opsi B — Pakai Flashdisk USB (Paling Aman & Sederhana)
+- **Rufus** *(Windows)*: pilih ISO EndeavourOS, *Partition scheme* `GPT`, *Target system* `UEFI (non CSM)`. Saat diminta mode tulis, pilih **DD Image mode**.
+- **Ventoy** *(paling praktis)*: install Ventoy ke USB, lalu cukup copy file `.iso` ke dalam flashdisk.
 
 ---
 
@@ -71,7 +97,9 @@ Script ini akan:
    - **Secure Boot**: **`Disabled`**
    - **Boot Mode**: **`UEFI`**
    - **SATA Mode** *(jika ada opsi)*: **`AHCI`** *(jangan ubah dari RAID/RST ke AHCI secara sembarangan tanpa panduan khusus jika Windows sudah terpasang dengan RST, karena Windows bisa gagal boot)*
-3. Simpan perubahan lalu masuk ke **Boot Menu** dan pilih **USB Flashdisk** kamu.
+3. Simpan perubahan lalu:
+   - Jika pakai **Opsi A (Grub2Win)**: biarkan boot normal, lalu di menu **Grub2Win** pilih **`EndeavourOS Live ISO`**.
+   - Jika pakai **Opsi B (USB)**: masuk ke **Boot Menu** dan pilih **USB Flashdisk** kamu.
 
 ---
 
