@@ -3,8 +3,19 @@
 Panduan lengkap instalasi **dual boot EndeavourOS** berdampingan dengan Windows, khusus untuk konfigurasi:
 - **RAM**: 20 GB
 - **SSD (`Windows-SSD`)**: ~236 GB — dialokasikan **35 GB** untuk root Linux (`/`)
-- **HDD (`Data`)**: ~465 GB — dipakai bersama untuk menyimpan data besar, backup, dan arsip
+- **HDD (`Data`)**: ~465 GB — dipakai bersama untuk menyimpan data besar, backup, dan arsip *(plus pinjam 5 GB sementara untuk ISO EndeavourOS jika pakai metode tanpa USB)*
 - **Tujuan**: Ngoding harian, Docker native, dan banyak tab browser dengan penggunaan RAM & ruang SSD yang efisien
+
+## Ringkasan Alur (Metode Tanpa USB / Grub2Win)
+
+1. Jalankan `prep-windows.ps1` (Admin) → cek BitLocker & matikan Fast Startup.
+2. Shrink **SSD `Windows-SSD`** sebesar **35 GB** (`35840` MB) → biarkan **Unallocated**.
+3. Shrink **HDD `Data`** sebesar **5 GB** (`5120` MB) → format **FAT32**, label **`EOS_ISO`**.
+4. Taruh file ISO di root `EOS_ISO` dan rename jadi **`endeavouros.iso`**.
+5. Install **Grub2Win** → tambah entry **Custom** → paste isi `grub2win-endeavouros.cfg`.
+6. Restart → matikan **Secure Boot** di BIOS → pilih **`EndeavourOS Live ISO`** → install ke ruang **35 GB** di SSD.
+7. Masuk EndeavourOS → jalankan `setup-endeavouros.sh` → reboot → mount HDD `Data`.
+8. *(Opsional)* Hapus partisi sementara `EOS_ISO` (5 GB) dan kembalikan ke HDD `Data`.
 
 ## Isi Repository
 
@@ -205,6 +216,17 @@ Apa saja yang dilakukan script ini:
 
 ## Tahap 8: Troubleshooting Singkat
 
+### Khusus Grub2Win (Tanpa USB)
+- **Error `file '/endeavouros.iso' not found`**:
+  Pastikan nama file persis **`endeavouros.iso`** (huruf kecil semua, tidak dobel `.iso.iso`) dan ditaruh langsung di **root** partisi FAT32 `EOS_ISO` (bukan di dalam folder).
+- **Error `Waiting 30 seconds for device /dev/disk/by-uuid/...` atau `device did not show up`**:
+  Biasanya karena partisi `EOS_ISO` bukan FAT32, atau Fast Startup di Windows belum mati. Pastikan formatnya **`FAT32`**, jalankan `powercfg /h off` di PowerShell Admin, lalu **Shut down** penuh.
+- **Menu Grub2Win tidak muncul saat restart**:
+  Masuk ke BIOS → **Boot Order / Boot Priority** → pastikan **Grub2Win EFI** ada di urutan paling atas (atau pilih lewat Boot Menu `F12`/`F11`/`Esc`), dan pastikan **Secure Boot = Disabled**.
+- **Gagal masuk installer karena GPU (layar hitam)**:
+  Pada baris `linux (loop)...` di entry Grub2Win, coba ganti `driver=free` menjadi `driver=nonfree` (untuk NVIDIA) atau tambahkan `nomodeset` di ujung baris.
+
+### Umum (Setelah Terpasang)
 - **Partisi Windows / HDD hanya *read-only* di Linux**:
   Boot kembali ke Windows, pastikan Fast Startup/Hibernation benar-benar mati (`powercfg /h off` di PowerShell Admin), lalu lakukan **Shut down** penuh (bukan Sleep/Hibernate).
 - **Menu Windows tidak muncul saat boot**:
